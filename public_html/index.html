@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vmaya 3D-печать — хиро, прототип</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Onest:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#131009;
+  --ink:#F4EEE3;
+  --muted:#A79A87;
+  --amber:#FFB347;
+  --ember:#FF7A3C;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:linear-gradient(160deg,#1C150C 0%,#131009 45%,#0C0A07 100%);
+  color:var(--ink);font-family:'Onest',system-ui,sans-serif;overflow-x:hidden;
+  background-attachment:fixed;
+}
+a{color:inherit;text-decoration:none}
+
+.hero{position:relative;min-height:100svh;overflow:hidden}
+.hero::before{
+  content:"";position:absolute;inset:-20%;pointer-events:none;z-index:1;
+  background:
+    radial-gradient(55% 42% at 50% 62%, rgba(255,140,60,.13), transparent 70%),
+    radial-gradient(90% 70% at 85% 20%, rgba(120,70,25,.22), transparent 65%),
+    radial-gradient(90% 70% at 10% 85%, rgba(90,55,25,.18), transparent 65%);
+  animation:glowDrift 14s ease-in-out infinite alternate;
+}
+@keyframes glowDrift{
+  from{transform:translate(-1.5%,-1%) scale(1)}
+  to{transform:translate(1.5%,1.5%) scale(1.06)}
+}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+
+.header{
+  position:relative;z-index:3;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:26px clamp(20px,5vw,64px);
+}
+.logo{font-family:'Unbounded',sans-serif;font-weight:700;letter-spacing:.14em;font-size:1.02rem}
+.logo span{color:var(--amber)}
+.nav{display:flex;gap:2.2rem;font-size:.85rem;color:var(--muted)}
+.nav a{transition:color .3s}
+.nav a:hover{color:var(--ink)}
+@media (max-width:640px){.nav{display:none}}
+
+.hero__content{
+  position:relative;z-index:2;
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:1.3rem;
+  padding:9vh 20px 0;
+  animation:rise 1s .15s cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+h1{
+  font-family:'Unbounded',sans-serif;font-weight:700;
+  font-size:clamp(1.55rem,4.6vw,3.1rem);
+  line-height:1.16;letter-spacing:-.01em;
+}
+h1 em{
+  font-style:normal;
+  background:linear-gradient(92deg,var(--amber) 10%,var(--ember) 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.sub{color:var(--muted);font-size:clamp(.9rem,1.6vw,1.05rem);max-width:36rem;line-height:1.55}
+.btn{
+  margin-top:.6rem;
+  display:inline-block;padding:.95rem 2.1rem;
+  border:1px solid rgba(255,179,71,.5);border-radius:999px;
+  color:var(--amber);background:rgba(255,179,71,.07);
+  font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;
+  transition:transform .35s,box-shadow .35s,background .35s;
+}
+.btn:hover{
+  transform:translateY(-2px);
+  background:rgba(255,179,71,.15);
+  box-shadow:0 8px 40px rgba(255,140,60,.25);
+}
+.hint{
+  position:absolute;z-index:2;bottom:26px;left:50%;transform:translateX(-50%);
+  color:var(--muted);font-size:.72rem;letter-spacing:.24em;text-transform:uppercase;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+.hint::after{
+  content:"";width:1px;height:38px;
+  background:linear-gradient(to bottom,rgba(255,179,71,.7),transparent);
+  animation:drip 1.8s ease-in-out infinite;
+}
+@keyframes drip{
+  0%{transform:scaleY(0);transform-origin:top}
+  45%{transform:scaleY(1);transform-origin:top}
+  55%{transform:scaleY(1);transform-origin:bottom}
+  100%{transform:scaleY(0);transform-origin:bottom}
+}
+@media (prefers-reduced-motion:reduce){.hero__content,.hint::after{animation:none}}
+</style>
+</head>
+<body>
+<section class="hero">
+  <canvas id="scene"></canvas>
+  <header class="header">
+    <div class="logo">Vmaya<span>·3D</span></div>
+    <nav class="nav">
+      <a href="#">Работы</a><a href="#">Цены</a><a href="#">Доставка</a><a href="#">Контакты</a>
+    </nav>
+  </header>
+  <div class="hero__content">
+    <h1>Печатаем вещи,<br>которые <em>приятно дарить</em></h1>
+    <p class="sub">Ёлочки, миниатюры, именные сувениры и подарки по вашему эскизу — от одной штуки.</p>
+    <a class="btn" href="#">Смотреть работы</a>
+  </div>
+  <div class="hint">листайте вниз</div>
+</section>
+
+<script>
+'use strict';
+/* ===== сцена: полупрозрачные каркасные кубы на Canvas 2D ===== */
+const hero=document.querySelector('.hero');
+const canvas=document.getElementById('scene');
+const ctx=canvas.getContext('2d');
+
+let W=0,H=0,DPR=1,viewScale=1;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=hero.clientWidth;H=hero.clientHeight;
+  canvas.width=W*DPR;canvas.height=H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  viewScale=Math.max(.55,Math.min(1.15,Math.min(W,H)/820));
+}
+resize();
+addEventListener('resize',resize);
+
+/* вершины, рёбра и грани куба */
+const V=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+const E=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+const F=[[0,1,2,3],[5,4,7,6],[0,4,5,1],[2,3,7,6],[1,5,6,2],[3,0,4,7]];
+
+const FOV=900;
+const LIGHT=[.45,-.55,.7]; /* направление «тёплого» света */
+const mouse={x:0,y:0,lastMove:0};
+addEventListener('mousemove',e=>{
+  mouse.x=(e.clientX/W)*2-1;
+  mouse.y=(e.clientY/H)*2-1;
+  mouse.lastMove=performance.now();
+});
+
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+class Cube{
+  constructor(o){
+    Object.assign(this,o);
+    this.a1=Math.random()*6.28;this.a2=Math.random()*6.28;this.a3=Math.random()*6.28;
+    this.phase=Math.random()*6.28;
+    this.ox=0;this.oy=0;this.tx=0;this.ty=0;this.pts=null;this.pts3=null;
+  }
+  update(dt,t){
+    if(!reduced){this.a1+=this.s1*dt;this.a2+=this.s2*dt;this.a3+=this.s3*dt;}
+    const swayX=Math.sin(t*0.00025+this.phase)*0.12;
+    const swayY=Math.cos(t*0.00021+this.phase*1.7)*0.10;
+    this.tx=this.k*mouse.x*0.55+swayX;
+    this.ty=this.k*mouse.y*0.40+swayY;
+    this.ox+=(this.tx-this.ox)*0.05;
+    this.oy+=(this.ty-this.oy)*0.05;
+
+    const cx=W/2+this.x*viewScale, cy=H*0.60+this.y*viewScale;
+    const sz=this.size*viewScale;
+    this.pts=[];this.pts3=[];
+    for(const v of V){
+      let x=v[0]*sz,y=v[1]*sz,z=v[2]*sz;
+      let c=Math.cos(this.a1+this.oy),s=Math.sin(this.a1+this.oy);
+      [y,z]=[y*c-z*s,y*s+z*c];
+      c=Math.cos(this.a2+this.ox);s=Math.sin(this.a2+this.ox);
+      [x,z]=[x*c+z*s,-x*s+z*c];
+      c=Math.cos(this.a3);s=Math.sin(this.a3);
+      [x,y]=[x*c-y*s,x*s+y*c];
+      z+=this.z;
+      const sc=FOV/(FOV+z);
+      this.pts.push({x:cx+x*sc,y:cy+y*sc,s:sc});
+      this.pts3.push([x*sc,y*sc,z]);
+    }
+  }
+}
+
+/* два крупных + четыре помельче */
+const cubes=[
+  new Cube({x:0,    y:20,  z:0,   size:100,k:.55,s1:.10, s2:.16, s3:.035}),
+  new Cube({x:168,  y:-72, z:90,  size:74, k:.70,s1:-.12,s2:.20, s3:-.05}),
+  new Cube({x:-186, y:96,  z:-40, size:46, k:.85,s1:.18, s2:-.13,s3:.06}),
+  new Cube({x:-140, y:-128,z:110, size:40, k:.85,s1:-.20,s2:.14, s3:-.04}),
+  new Cube({x:132,  y:132, z:-70, size:34, k:.90,s1:.15, s2:-.18,s3:.05}),
+  new Cube({x:246,  y:36,  z:40,  size:30, k:.95,s1:-.16,s2:.11, s3:-.06}),
+];
+
+/* импульсы «тока» вдоль рёбер */
+const pulses=[];let pulseTimer=0.6;
+
+function drawPulse(a,b,t,len){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const depth=(a.s+b.s)/2;
+  ctx.lineCap='round';
+  for(let i=0;i<8;i++){
+    const t0=t-i*0.02;
+    if(t0<=0)continue;
+    const t1=Math.min(t0+0.02,1);
+    const fade=1-i/8;
+    ctx.strokeStyle=`rgba(255,${Math.round(150+60*fade)},${Math.round(70+50*fade)},${0.55*fade*depth})`;
+    ctx.lineWidth=(2.6*fade+0.4)*depth;
+    ctx.beginPath();
+    ctx.moveTo(a.x+dx*t0,a.y+dy*t0);
+    ctx.lineTo(a.x+dx*t1,a.y+dy*t1);
+    ctx.stroke();
+  }
+  const hx=a.x+dx*t,hy=a.y+dy*t;
+  const g=ctx.createRadialGradient(hx,hy,0,hx,hy,16*depth);
+  g.addColorStop(0,`rgba(255,205,130,${0.5*depth})`);
+  g.addColorStop(1,'rgba(255,140,60,0)');
+  ctx.fillStyle=g;
+  ctx.beginPath();ctx.arc(hx,hy,16*depth,0,6.283);ctx.fill();
+}
+
+/* тёплые «пылинки» для атмосферы */
+const dust=Array.from({length:34},()=>({
+  x:Math.random(),y:Math.random(),
+  r:.5+Math.random()*1.5,
+  v:(8+Math.random()*18)/100000,
+  ph:Math.random()*6.28
+}));
+
+function step(dt,t){
+  if(t-mouse.lastMove>2600){mouse.x*=.96;mouse.y*=.96;}
+  for(const c of cubes)c.update(dt,t);
+  pulseTimer-=dt;
+  if(pulseTimer<=0&&pulses.length<11){
+    const ci=(Math.random()*cubes.length)|0;
+    const ei=(Math.random()*E.length)|0;
+    pulses.push({ci,ei,t:0,sp:.7+Math.random(),len:.09+Math.random()*.09});
+    pulseTimer=.30+Math.random()*1.1;
+  }
+  for(let i=pulses.length-1;i>=0;i--){
+    pulses[i].t+=pulses[i].sp*dt;
+    if(pulses[i].t>1+pulses[i].len)pulses.splice(i,1);
+  }
+}
+
+/* собираем все грани всех кубов и сортируем по глубине */
+function gatherFaces(){
+  const faces=[];
+  cubes.forEach((c,ci)=>{
+    for(let fi=0;fi<F.length;fi++){
+      const idx=F[fi];
+      const p3=idx.map(i=>c.pts3[i]);
+      /* нормаль грани */
+      const u=[p3[1][0]-p3[0][0],p3[1][1]-p3[0][1],p3[1][2]-p3[0][2]];
+      const w=[p3[3][0]-p3[0][0],p3[3][1]-p3[0][1],p3[3][2]-p3[0][2]];
+      let n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
+      const nl=Math.hypot(n[0],n[1],n[2])||1;
+      n=[n[0]/nl,n[1]/nl,n[2]/nl];
+      /* светотень: насколько грань смотрит на «свет» и на зрителя */
+      const lit=Math.max(0,n[0]*LIGHT[0]+n[1]*LIGHT[1]+n[2]*LIGHT[2]);
+      const facing=Math.max(0,n[2]);
+      const depth=(p3[0][2]+p3[1][2]+p3[2][2]+p3[3][2])/4;
+      faces.push({ci,fi,idx,depth,lit,facing});
+    }
+  });
+  faces.sort((a,b)=>b.depth-a.depth); /* дальние — первыми */
+  return faces;
+}
+
+function draw(t){
+  ctx.clearRect(0,0,W,H);
+  for(const d of dust){
+    const yy=((d.y-t*d.v)%1+1)%1;
+    const a=.05+.06*(.5+.5*Math.sin(t*.0012+d.ph));
+    ctx.fillStyle=`rgba(255,190,120,${a})`;
+    ctx.beginPath();ctx.arc(d.x*W,yy*H,d.r,0,6.283);ctx.fill();
+  }
+
+  /* полупрозрачные грани: дальние ниже, ближние ярче */
+  for(const f of gatherFaces()){
+    const c=cubes[f.ci];
+    const p=f.idx.map(i=>c.pts[i]);
+    const depth=(p[0].s+p[1].s+p[2].s+p[3].s)/4;
+    /* базовая прозрачность + светотень + лёгкий блик на ближних гранях */
+    const alpha=(.045+.10*f.lit+.05*f.facing)*depth;
+    ctx.beginPath();
+    ctx.moveTo(p[0].x,p[0].y);
+    for(let i=1;i<4;i++)ctx.lineTo(p[i].x,p[i].y);
+    ctx.closePath();
+    ctx.fillStyle=`rgba(255,${Math.round(185+40*f.lit)},${Math.round(115+45*f.lit)},${alpha})`;
+    ctx.fill();
+    /* тонкая внутренняя подсветка грани, обращённой к зрителю */
+    if(f.facing>.55){
+      ctx.strokeStyle=`rgba(255,200,150,${.05*depth})`;
+      ctx.lineWidth=1;
+      ctx.stroke();
+    }
+  }
+
+  /* рёбра и углы поверх граней */
+  ctx.lineCap='round';
+  for(const c of cubes){
+    for(const [i,j] of E){
+      const a=c.pts[i],b=c.pts[j],depth=(a.s+b.s)/2;
+      ctx.strokeStyle=`rgba(255,196,140,${.16*depth})`;
+      ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    }
+    ctx.fillStyle='rgba(255,210,160,.22)';
+    for(const p of c.pts){ctx.beginPath();ctx.arc(p.x,p.y,1.5,0,6.283);ctx.fill();}
+  }
+
+  /* световые импульсы поверх, аддитивно */
+  ctx.globalCompositeOperation='lighter';
+  for(const p of pulses)
+    drawPulse(cubes[p.ci].pts[E[p.ei][0]],cubes[p.ci].pts[E[p.ei][1]],p.t,p.len);
+  ctx.globalCompositeOperation='source-over';
+}
+
+let raf=null,last=performance.now();
+function frame(now){
+  const dt=Math.min((now-last)/1000,.05);last=now;
+  step(dt,now);draw(now);
+  raf=requestAnimationFrame(frame);
+}
+raf=requestAnimationFrame(frame);
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&raf){cancelAnimationFrame(raf);raf=null;}
+  else if(!document.hidden&&!raf){last=performance.now();raf=requestAnimationFrame(frame);}
+});
+</script>
+</body>
+</html>
