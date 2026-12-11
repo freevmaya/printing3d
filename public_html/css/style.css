@@ -41,7 +41,24 @@ a{color:inherit;text-decoration:none}
   padding:0;
 }
 .dots button.on{background:var(--amber);transform:scale(1.35)}
-@media (max-width:640px){.dots{right:10px;gap:11px}}
+@media (max-width:640px){
+  .works{padding:20px 16px;gap:14px}
+  .works__stage{flex:1 1 auto;min-height:0}
+  .works__track{
+    height:100%;
+    flex-direction:column;
+    align-items:center;           /* ← добавлено: центрирование карточек */
+    overflow-y:auto;overflow-x:hidden;
+    scroll-snap-type:y mandatory;
+    overscroll-behavior:contain;  /* ← добавлено: жест не уходит на секции */
+    padding:6px 4px;
+  }
+
+  .card{scroll-snap-align:center}
+  .arrow{width:42px;height:42px;font-size:.95rem}
+  .works__progress{display:none}
+}
+
 
 /* ===== хиро ===== */
 .hero::before{
@@ -187,7 +204,7 @@ h2{
 .works__track.dragging{cursor:grabbing}
 .card{
   flex:0 0 auto;
-  width:clamp(230px,23vw,330px);
+  width:260px;
   scroll-snap-align:start;
   border-radius:18px;overflow:hidden;position:relative;
   background:rgba(255,255,255,.03);
@@ -240,7 +257,6 @@ h2{
   transition:transform .15s linear,width .3s;
 }
 @media (max-width:640px){
-  .card{width:62vw}
   .arrow{width:42px;height:42px;font-size:.95rem}
 }
 @media (prefers-reduced-motion:reduce){

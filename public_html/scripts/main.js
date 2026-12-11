@@ -53,23 +53,76 @@ function cardStep(){
   const c=track.querySelector('.card');
   return c?c.getBoundingClientRect().width+20:300;
 }
-prevBtn.addEventListener('click',()=>track.scrollBy({left:-cardStep(),behavior:'smooth'}));
-nextBtn.addEventListener('click',()=>track.scrollBy({left:cardStep(),behavior:'smooth'}));
+
+/* ось прокрутки ленты: 'y' на мобильных (колонка), 'x' на десктопе */
+function trackAxis(){
+  return getComputedStyle(track).flexDirection==='column' ? 'y' : 'x';
+}
+function scrollTrackBy(d){
+  const step=cardStep();
+  if(trackAxis()==='y')track.scrollBy({top:d*step,behavior:'smooth'});
+  else track.scrollBy({left:d*step,behavior:'smooth'});
+}
+function cardStep(){
+  const c=track.querySelector('.card');
+  if(!c)return 300;
+  const cs=getComputedStyle(track);
+  const gap=parseFloat(trackAxis()==='y'?cs.rowGap:cs.columnGap)||20;
+  const r=c.getBoundingClientRect();
+  return (trackAxis()==='y'?r.height:r.width)+gap;
+}
+prevBtn.addEventListener('click',()=>scrollTrackBy(-1));
+nextBtn.addEventListener('click',()=>scrollTrackBy(1));
+
+/* ===== расчёт ширины карточек портфолио ===== */
+const CARD_TARGET=260; /* целевая ширина карточки, px */
+const CARD_HEIGHT_TARGET=346; /* целевая высота карточки в вертикальном режиме */
+
+function fitCards(){
+  const cards=track.querySelectorAll('.card');
+  if(!cards.length)return;
+  const cs=getComputedStyle(track);
+  if(trackAxis()==='y'){
+    /* вертикальный режим: делим доступную высоту на целое число карточек */
+    const avail=track.clientHeight-12; /* вертикальный padding ленты 6+6 */
+    const n=Math.max(1,Math.round(avail/CARD_HEIGHT_TARGET));
+    const gap=parseFloat(cs.rowGap)||20;
+    const h=(avail-gap*(n-1))/n;
+    const w=Math.round(h*3/4); /* ширина из пропорции карточки 3:4 */
+    cards.forEach(c=>{c.style.width=w+'px';c.style.height='';});
+  }else{
+    /* горизонтальный режим: прежняя логика по ширине */
+    const avail=track.clientWidth-8;
+    const n=Math.max(1,Math.round(avail/CARD_TARGET));
+    const gap=parseFloat(cs.columnGap)||20;
+    const w=(avail-gap*(n-1))/n;
+    cards.forEach(c=>{c.style.width=w+'px';});
+  }
+  updateProgress();
+}
+addEventListener('resize',fitCards);
+addEventListener('load',fitCards);
+fitCards();
 
 /* перетаскивание мышью */
 let isDown=false,startX=0,startScroll=0,moved=false;
 track.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='mouse')return;
   isDown=true;moved=false;
-  startX=e.clientX;startScroll=track.scrollLeft;
+  startX=e.clientX;startY=e.clientY;
+  startScroll=trackAxis()==='y'?track.scrollTop:track.scrollLeft;
   track.classList.add('dragging');
   track.setPointerCapture(e.pointerId);
 });
+
 track.addEventListener('pointermove',e=>{
   if(!isDown)return;
-  const dx=e.clientX-startX;
-  if(Math.abs(dx)>4)moved=true;
-  track.scrollLeft=startScroll-dx;
+  const delta=trackAxis()==='y'?e.clientY-startY:e.clientX-startX;
+  if(Math.abs(delta)>4)moved=true;
+  if(trackAxis()==='y')track.scrollTop=startScroll-delta;
+  else track.scrollLeft=startScroll-delta;
 });
+
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>{
   track.addEventListener(ev,()=>{isDown=false;track.classList.remove('dragging');});
 });
@@ -78,6 +131,8 @@ track.addEventListener('click',e=>{if(moved){e.preventDefault();moved=false;}});
 
 /* ползунок прогресса ленты */
 function updateProgress(){
+  if(trackAxis()==='y')return;
+  
   const w=progress.clientWidth;
   const bw=Math.max(w*track.clientWidth/track.scrollWidth,24);
   bar.style.width=bw+'px';
@@ -92,8 +147,8 @@ updateProgress();
 addEventListener('keydown',e=>{
   if(['ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();go(1);}
   if(['ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(-1);}
-  if(e.key==='ArrowRight'){track.scrollBy({left:cardStep(),behavior:'smooth'});}
-  if(e.key==='ArrowLeft'){track.scrollBy({left:-cardStep(),behavior:'smooth'});}
+  if(e.key==='ArrowRight'){scrollTrackBy(1);}
+  if(e.key==='ArrowLeft'){scrollTrackBy(-1);}
 });
 
 /* ================= сцена: полупрозрачные каркасные кубы ================= */
