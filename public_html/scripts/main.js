@@ -22,13 +22,13 @@ const io=new IntersectionObserver(entries=>{
 },{root:pages,threshold:.55});
 sections.forEach(s=>io.observe(s));
 
-/* появление карточек при входе секции */
+/* появление карточек и шагов при входе секции */
 const cardIO=new IntersectionObserver(entries=>{
   entries.forEach(e=>{
     if(e.isIntersecting){e.target.classList.add('in-view');cardIO.unobserve(e.target);}
   });
 },{root:pages,threshold:.2});
-document.querySelectorAll('.card').forEach(c=>cardIO.observe(c));
+document.querySelectorAll('.card, .step').forEach(c=>cardIO.observe(c));
 
 /* клавиатура: вертикаль — экраны, горизонталь — лента */
 let lock=false;
@@ -49,11 +49,6 @@ const nextBtn=document.getElementById('nextBtn');
 const progress=document.querySelector('.works__progress');
 const bar=document.getElementById('progressBar');
 
-function cardStep(){
-  const c=track.querySelector('.card');
-  return c?c.getBoundingClientRect().width+20:300;
-}
-
 /* ось прокрутки ленты: 'y' на мобильных (колонка), 'x' на десктопе */
 function trackAxis(){
   return getComputedStyle(track).flexDirection==='column' ? 'y' : 'x';
@@ -62,6 +57,19 @@ function scrollTrackBy(d){
   const step=cardStep();
   if(trackAxis()==='y')track.scrollBy({top:d*step,behavior:'smooth'});
   else track.scrollBy({left:d*step,behavior:'smooth'});
+}
+/* вертикальный отступ ленты (точка отсчёта карточек) */
+function trackPadTop(){
+  return parseFloat(getComputedStyle(track).paddingTop)||0;
+}
+/* прижимает прокрутку к ближайшей карточке: её верх — вровень с краем области */
+function snapToNearest(){
+  const step=cardStep();
+  if(!step)return;
+  const max=Math.max(0,track.scrollHeight-track.clientHeight);
+  const base=trackPadTop();
+  const idx=Math.max(0,Math.round((track.scrollTop-base)/step));
+  track.scrollTo({top:Math.min(base+idx*step,max),behavior:'smooth'});
 }
 function cardStep(){
   const c=track.querySelector('.card');
@@ -84,14 +92,14 @@ function fitCards(){
   const cs=getComputedStyle(track);
   if(trackAxis()==='y'){
     /* вертикальный режим: делим доступную высоту на целое число карточек */
-    const avail=track.clientHeight-12; /* вертикальный padding ленты 6+6 */
+    const avail=track.clientHeight;
     const n=Math.max(1,Math.round(avail/CARD_HEIGHT_TARGET));
     const gap=parseFloat(cs.rowGap)||20;
     const h=(avail-gap*(n-1))/n;
     const w=Math.round(h*3/4); /* ширина из пропорции карточки 3:4 */
     cards.forEach(c=>{c.style.width=w+'px';c.style.height='';});
   }else{
-    /* горизонтальный режим: прежняя логика по ширине */
+    /* горизонтальный режим: расчёт по ширине */
     const avail=track.clientWidth-8;
     const n=Math.max(1,Math.round(avail/CARD_TARGET));
     const gap=parseFloat(cs.columnGap)||20;
@@ -104,17 +112,16 @@ addEventListener('resize',fitCards);
 addEventListener('load',fitCards);
 fitCards();
 
-/* перетаскивание мышью */
-let isDown=false,startX=0,startScroll=0,moved=false;
+/* перетаскивание мышью; в вертикальном режиме — и пальцем */
+let isDown=false,startX=0,startY=0,startScroll=0,moved=false;
 track.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='mouse')return;
+  if(trackAxis()!=='y'&&e.pointerType!=='mouse')return;
   isDown=true;moved=false;
   startX=e.clientX;startY=e.clientY;
   startScroll=trackAxis()==='y'?track.scrollTop:track.scrollLeft;
   track.classList.add('dragging');
   track.setPointerCapture(e.pointerId);
 });
-
 track.addEventListener('pointermove',e=>{
   if(!isDown)return;
   const delta=trackAxis()==='y'?e.clientY-startY:e.clientX-startX;
@@ -122,17 +129,31 @@ track.addEventListener('pointermove',e=>{
   if(trackAxis()==='y')track.scrollTop=startScroll-delta;
   else track.scrollLeft=startScroll-delta;
 });
-
-['pointerup','pointercancel','pointerleave'].forEach(ev=>{
-  track.addEventListener(ev,()=>{isDown=false;track.classList.remove('dragging');});
+['pointerup','pointercancel'].forEach(ev=>{
+  track.addEventListener(ev,()=>{
+    if(!isDown)return;
+    isDown=false;
+    track.classList.remove('dragging');  /* сначала вернуть снап */
+    if(trackAxis()==='y')snapToNearest(); /* затем выровнять по карточке */
+  });
 });
-/* после перетаскивания не срабатывает переход по ссылке */
 track.addEventListener('click',e=>{if(moved){e.preventDefault();moved=false;}});
+
+/* колесо мыши: ровно одна карточка за жест */
+let wheelLock=false;
+track.addEventListener('wheel',e=>{
+  if(trackAxis()!=='y')return;
+  e.preventDefault();
+  if(wheelLock)return;
+  wheelLock=true;
+  scrollTrackBy(e.deltaY>0?1:-1);
+  setTimeout(()=>wheelLock=false,420);
+},{passive:false});
 
 /* ползунок прогресса ленты */
 function updateProgress(){
   if(trackAxis()==='y')return;
-  
+
   const w=progress.clientWidth;
   const bw=Math.max(w*track.clientWidth/track.scrollWidth,24);
   bar.style.width=bw+'px';
@@ -350,3 +371,10 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&raf){cancelAnimationFrame(raf);raf=null;}
   else if(!document.hidden&&!raf){last=performance.now();raf=requestAnimationFrame(frame);}
 });
+
+/* флип куба шага по тапу — только на устройствах без ховера */
+if(!matchMedia('(hover:hover)').matches){
+  document.querySelectorAll('.step__media').forEach(m=>{
+    m.addEventListener('click',()=>m.classList.toggle('is-flipped'));
+  });
+}

@@ -3,6 +3,9 @@
  * Vmaya 3D-печать — главная страница
  */
 
+/* ссылка на Telegram — ЗАМЕНИТЕ на ваш ник */
+const TELEGRAM_URL = 'https://t.me/FreeVmaya';
+
 /* ===== данные портфолио ===== */
 const WORKS = [
     [
@@ -46,6 +49,38 @@ const WORKS = [
         'tag'   => 'Заказ',
     ],
 ];
+
+/* ===== шаги заказа ===== */
+const STEPS = [
+    [
+        'num'   => '01',
+        'img'   => 'img/steps/step-1.jfif',
+        'title' => 'Эскиз или идея',
+        'text'  => 'Присылаете фото, эскиз или просто описание — что хотите и для кого. Подскажу, что реализуемо, и назову цену.',
+        'badge' => '5 минут',
+    ],
+    [
+        'num'   => '02',
+        'img'   => 'img/steps/step-2.jfif',
+        'title' => 'Макет и подтверждение',
+        'text'  => 'Готовлю 3D-модель и показываю превью. Вносим правки, пока не получится ровно то, что вы задумали.',
+        'badge' => '1 день',
+    ],
+    [
+        'num'   => '03',
+        'img'   => 'img/steps/step-3.webp',
+        'title' => 'Печать и отделка',
+        'text'  => 'Печатаю выбранным пластиком, зачищаю швы, при необходимости тонирую и собираю.',
+        'badge' => '1–3 дня',
+    ],
+    [
+        'num'   => '04',
+        'img'   => 'img/steps/step-4.jpg',
+        'title' => 'Доставка',
+        'text'  => 'Отправляю почтой или передаю лично в Челябинске. Упаковка с защитой от помятости.',
+        'badge' => 'от 2 дней',
+    ],
+];
 ?>
 <!DOCTYPE html>
 <html lang="ru">
@@ -63,53 +98,9 @@ const WORKS = [
 <nav class="dots" aria-label="Навигация по секциям"></nav>
 
 <main class="pages" id="pages">
-
-  <!-- ===== ЭКРАН 1: хиро ===== -->
-  <section class="page hero">
-    <canvas id="scene"></canvas>
-    <header class="header">
-      <div class="logo">Vmaya<span>&middot;3D</span></div>
-      <nav class="nav">
-        <a href="#works">Работы</a><a href="#">Цены</a><a href="#">Доставка</a><a href="#">Контакты</a>
-      </nav>
-    </header>
-    <div class="hero__content">
-      <h1>Печатаем вещи,<br>которые <em>приятно дарить</em></h1>
-      <p class="sub">Ёлочки, миниатюры, именные сувениры и подарки по вашему эскизу — от одной штуки.</p>
-      <a class="btn" href="#works">Смотреть работы</a>
-    </div>
-    <div class="hint">листайте вниз</div>
-  </section>
-
-  <!-- ===== ЭКРАН 2: работы, горизонтальная лента ===== -->
-  <section class="page works" id="works">
-    <div class="works__top">
-      <div class="works__head">
-        <span class="label">Портфолио</span>
-        <h2>Работы, которые уже нашли хозяев</h2>
-        <a class="works__all" href="#">Смотреть все работы на Ozon &rarr;</a>
-      </div>
-    </div>
-
-    <div class="works__stage">
-      <div class="works__track" id="track">
-<?php foreach (WORKS as $work): ?>
-        <a class="card" href="#">
-          <img class="card__img" loading="lazy" src="<?= htmlspecialchars($work['img'], ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($work['title'], ENT_QUOTES, 'UTF-8') ?>">
-          <div class="card__body">
-            <span class="card__title"><?= htmlspecialchars($work['title'], ENT_QUOTES, 'UTF-8') ?></span>
-            <span class="card__tag"><?= htmlspecialchars($work['tag'], ENT_QUOTES, 'UTF-8') ?></span>
-          </div>
-        </a>
-<?php endforeach; ?>
-      </div>
-      <button class="arrow arrow--prev" id="prevBtn" aria-label="Назад">&larr;</button>
-      <button class="arrow arrow--next" id="nextBtn" aria-label="Вперёд">&rarr;</button>
-    </div>
-
-    <div class="works__progress"><span id="progressBar"></span></div>
-  </section>
-
+<?php require __DIR__ . '/sections/hero.php'; ?>
+<?php require __DIR__ . '/sections/works.php'; ?>
+<?php require __DIR__ . '/sections/how.php'; ?>
 </main>
 
 <script src="scripts/main.js"></script>

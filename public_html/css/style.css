@@ -41,24 +41,7 @@ a{color:inherit;text-decoration:none}
   padding:0;
 }
 .dots button.on{background:var(--amber);transform:scale(1.35)}
-@media (max-width:640px){
-  .works{padding:20px 16px;gap:14px}
-  .works__stage{flex:1 1 auto;min-height:0}
-  .works__track{
-    height:100%;
-    flex-direction:column;
-    align-items:center;           /* ← добавлено: центрирование карточек */
-    overflow-y:auto;overflow-x:hidden;
-    scroll-snap-type:y mandatory;
-    overscroll-behavior:contain;  /* ← добавлено: жест не уходит на секции */
-    padding:6px 4px;
-  }
-
-  .card{scroll-snap-align:center}
-  .arrow{width:42px;height:42px;font-size:.95rem}
-  .works__progress{display:none}
-}
-
+@media (max-width:640px){.dots{right:10px;gap:11px}}
 
 /* ===== хиро ===== */
 .hero::before{
@@ -139,7 +122,7 @@ h1 em{
 .works{
   display:flex;flex-direction:column;justify-content:center;
   gap:clamp(16px,2.6vh,28px);
-  padding:clamp(64px,8vh,100px) clamp(20px,6vw,84px) clamp(24px,4vh,44px);
+  padding:clamp(64px,8vh,100px) clamp(20px,6vw,84px) clamp(96px,14vh,128px);
 }
 .works::before{
   content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
@@ -162,12 +145,20 @@ h2{
   font-size:clamp(1.25rem,3vw,2rem);line-height:1.2;
 }
 .works__all{
+  position:relative;
   display:inline-block;margin-top:12px;
   color:var(--amber);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;
   border-bottom:1px solid rgba(255,179,71,.35);padding-bottom:3px;
   transition:opacity .3s;
 }
 .works__all:hover{opacity:.7}
+.works__all::after{
+  content:"";position:absolute;left:0;bottom:-1px;
+  width:46px;height:2px;
+  background:linear-gradient(90deg,transparent,var(--amber),transparent);
+  animation:linkPulse 3.4s linear infinite;
+}
+@keyframes linkPulse{from{left:-48px}to{left:100%}}
 /* стрелки поверх области показа */
 .works__stage{position:relative;z-index:1}
 .arrow{
@@ -256,11 +247,178 @@ h2{
   background:linear-gradient(90deg,var(--amber),var(--ember));
   transition:transform .15s linear,width .3s;
 }
-@media (max-width:640px){
-  .arrow{width:42px;height:42px;font-size:.95rem}
+
+/* ===== секция «как это работает» ===== */
+.how{
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  gap:clamp(22px,3.4vh,40px);
+  padding:clamp(64px,8vh,100px) clamp(20px,6vw,84px);
 }
+.how::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(55% 45% at 50% 0%, rgba(255,140,60,.06), transparent 70%);
+}
+.how__top{position:relative;z-index:1;text-align:center}
+.how__grid{
+  position:relative;z-index:1;
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:clamp(18px,2.4vw,36px);
+  width:100%;max-width:1120px;
+  --step-img-h:calc((min(1120px,100vw - 2*clamp(20px,6vw,84px)) - 3*clamp(18px,2.4vw,36px)) / 4);
+  --how-line-y:calc(var(--step-img-h) + 6px);
+}
+
+/* линия-связка между шагами */
+.how__grid::before{
+  content:"";position:absolute;top:var(--how-line-y);
+  left:3%;right:3%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,179,71,.3) 15%,rgba(255,179,71,.3) 85%,transparent);
+}
+/* бегущий по линии янтарный импульс */
+.how__grid::after{
+  content:"";position:absolute;top:var(--how-line-y);
+  left:0;width:70px;height:2px;transform:translateY(-1px);
+  background:linear-gradient(90deg,transparent,var(--amber),transparent);
+  animation:stepPulse 5.2s linear infinite;
+}
+@keyframes stepPulse{from{left:-8%}to{left:104%}}
+.step{position:relative;z-index:1;display:flex;flex-direction:column}
+.step__media{position:relative}
+/* куб шага: передняя грань — номер поверх затемнённого кадра, задняя — картинка */
+.step__media{
+  --cube-d:48px;
+  position:relative;
+  perspective:460px;
+  margin-bottom:14px;
+  cursor:pointer;
+}
+.step__cube{
+  position:relative;
+  width:100%;aspect-ratio:1/1;
+  transform-style:preserve-3d;
+  transition:transform 1.8s cubic-bezier(.2,.7,.2,1);
+}
+.step__media:hover .step__cube,
+.step__media.is-flipped .step__cube{transform:rotateY(180deg)}
+.step__face{
+  position:absolute;inset:0;
+  border-radius:14px;
+  border:1px solid rgba(255,179,71,.12);
+  background:rgba(255,255,255,.03);
+  overflow:hidden;
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+}
+.step__face--front{transform:translateZ(calc(var(--cube-d) / 2))}
+.step__face--back{transform:rotateY(180deg) translateZ(calc(var(--cube-d) / 2))}
+/* боковые стенки куба: видны в середине вращения, дают объём */
+.step__face--left,.step__face--right{
+  top:0;bottom:0;
+  width:var(--cube-d);
+  border:none;
+  border-radius:4px;
+  overflow:hidden;
+}
+.step__face--left{
+  left:0;
+  transform:rotateY(-90deg) translateZ(calc(var(--cube-d) / 2));
+  background:linear-gradient(90deg,rgba(10,8,5,.98) 30%,rgba(96,66,32,.95) 100%);
+}
+.step__face--right{
+  right:0;
+  transform:rotateY(90deg) translateZ(calc(var(--cube-d) / 2));
+  background:linear-gradient(90deg,rgba(96,66,32,.95) 0%,rgba(10,8,5,.98) 70%);
+}
+/* освещение сцены: грань темнеет, уходя от зрителя, и проявляется, приближаясь */
+.step__face::after{
+  content:"";position:absolute;inset:0;
+  background:#0C0A07;pointer-events:none;
+}
+.step__face--front::after{
+  opacity:0;transition:opacity .8s cubic-bezier(.2,.7,.2,1);
+}
+.step__face--back::after{
+  opacity:1;transition:opacity .8s cubic-bezier(.2,.7,.2,1);
+}
+.step__media:hover .step__face--front::after,
+.step__media.is-flipped .step__face--front::after{opacity:1}
+.step__media:hover .step__face--back::after,
+.step__media.is-flipped .step__face--back::after{opacity:0}
+
+/* тень под кубом */
+.step__media::before{
+  content:"";position:absolute;left:6%;right:6%;bottom:-16px;
+  height:20px;border-radius:50%;
+  background:radial-gradient(50% 50% at 50% 50%, rgba(0,0,0,.55), transparent 72%);
+  filter:blur(3px);
+  opacity:.45;
+  transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);
+  z-index:-1;
+}
+.step__media:hover::before{opacity:.8;transform:scaleX(1.05)}
+.step__img{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  object-fit:cover;
+}
+.step__face--front .step__img{filter:brightness(.42) saturate(.92)}
+.step__face--back .step__img{filter:brightness(.8) saturate(.92)}
+.step__num{
+  position:absolute;left:14px;top:10px;z-index:2;
+  font-family:'Unbounded',sans-serif;font-weight:700;
+  font-size:clamp(1.8rem,3.6vw,2.7rem);line-height:1;
+  background:linear-gradient(92deg,var(--amber) 10%,var(--ember) 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 2px 14px rgba(19,16,9,.45);
+}
+.step__title{font-size:1.05rem;font-weight:500;margin-bottom:8px}
+.step__text{color:var(--muted);font-size:.88rem;line-height:1.55;margin-bottom:12px}
+.step__badge{
+  display:inline-block;margin-top:auto;
+  font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--amber);border:1px solid rgba(255,179,71,.35);
+  padding:5px 10px;border-radius:999px;background:rgba(19,16,9,.55);
+}
+.step{
+  opacity:0;transform:translateY(34px);
+  transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);
+}
+.step.in-view{opacity:1;transform:none}
+.step:nth-child(1){transition-delay:0s}
+.step:nth-child(2){transition-delay:.1s}
+.step:nth-child(3){transition-delay:.2s}
+.step:nth-child(4){transition-delay:.3s}
+
 @media (prefers-reduced-motion:reduce){
   .hero__content,.hint::after,.hero::before{animation:none}
+  .how__grid::after{animation:none}
+  .works__all::after{animation:none}
   .card{transition:opacity .3s}
+  .step{transition:opacity .3s}
   .works__track{scroll-behavior:auto}
+  .step__cube{transition:none}
+}
+@media (max-width:640px){
+  .works{padding:20px 16px 100px;gap:14px}
+  .works__stage{flex:1 1 auto;min-height:0}
+  .works__track{
+    height:100%;
+    flex-direction:column;
+    align-items:center;
+    overflow-y:auto;overflow-x:hidden;
+    scroll-snap-type:y mandatory;
+    overscroll-behavior:contain;
+    touch-action:none;
+    padding:0 4px;
+  }
+  .works__track.dragging{scroll-snap-type:none}
+  .card{scroll-snap-align:start}
+  .arrow{width:42px;height:42px;font-size:.95rem}
+  .works__progress{display:none}
+  /* «как это работает» — колонка */
+  .how{padding:26px 16px;gap:18px}
+  .how__grid{grid-template-columns:1fr;gap:20px}
+  .how__grid::before,.how__grid::after{display:none}
+  .step__num{font-size:1.6rem}
+  .step__media{width:min(180px,44vw);margin:0 auto;--cube-d:30px;perspective:620px;}
 }
