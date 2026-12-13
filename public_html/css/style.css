@@ -288,9 +288,9 @@ h2{
 .step__media{
   --cube-d:48px;
   position:relative;
-  perspective:460px;
+  perspective:800px;
   margin-bottom:14px;
-  cursor:pointer;
+  cursor:default;
 }
 .step__cube{
   position:relative;
@@ -298,7 +298,7 @@ h2{
   transform-style:preserve-3d;
   transition:transform 1.8s cubic-bezier(.2,.7,.2,1);
 }
-.step__media:hover .step__cube,
+.step:hover .step__cube,
 .step__media.is-flipped .step__cube{transform:rotateY(180deg)}
 .step__face{
   position:absolute;inset:0;
@@ -306,33 +306,12 @@ h2{
   border:1px solid rgba(255,179,71,.12);
   background:rgba(255,255,255,.03);
   overflow:hidden;
-  backface-visibility:hidden;
-  -webkit-backface-visibility:hidden;
 }
 .step__face--front{transform:translateZ(calc(var(--cube-d) / 2))}
 .step__face--back{transform:rotateY(180deg) translateZ(calc(var(--cube-d) / 2))}
-/* боковые стенки куба: видны в середине вращения, дают объём */
-.step__face--left,.step__face--right{
-  top:0;bottom:0;
-  width:var(--cube-d);
-  border:none;
-  border-radius:4px;
-  overflow:hidden;
-}
-.step__face--left{
-  left:0;
-  transform:rotateY(-90deg) translateZ(calc(var(--cube-d) / 2));
-  background:linear-gradient(90deg,rgba(10,8,5,.98) 30%,rgba(96,66,32,.95) 100%);
-}
-.step__face--right{
-  right:0;
-  transform:rotateY(90deg) translateZ(calc(var(--cube-d) / 2));
-  background:linear-gradient(90deg,rgba(96,66,32,.95) 0%,rgba(10,8,5,.98) 70%);
-}
 /* освещение сцены: грань темнеет, уходя от зрителя, и проявляется, приближаясь */
 .step__face::after{
   content:"";position:absolute;inset:0;
-  background:#0C0A07;pointer-events:none;
 }
 .step__face--front::after{
   opacity:0;transition:opacity .8s cubic-bezier(.2,.7,.2,1);
@@ -340,9 +319,9 @@ h2{
 .step__face--back::after{
   opacity:1;transition:opacity .8s cubic-bezier(.2,.7,.2,1);
 }
-.step__media:hover .step__face--front::after,
+.step:hover .step__face--front::after,
 .step__media.is-flipped .step__face--front::after{opacity:1}
-.step__media:hover .step__face--back::after,
+.step:hover .step__face--back::after,
 .step__media.is-flipped .step__face--back::after{opacity:0}
 
 /* тень под кубом */
@@ -355,14 +334,14 @@ h2{
   transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);
   z-index:-1;
 }
-.step__media:hover::before{opacity:.8;transform:scaleX(1.05)}
+.step:hover::before{opacity:.8;transform:scaleX(1.05)}
 .step__img{
   position:absolute;inset:0;
   width:100%;height:100%;
   object-fit:cover;
 }
-.step__face--front .step__img{filter:brightness(.42) saturate(.92)}
-.step__face--back .step__img{filter:brightness(.8) saturate(.92)}
+.step__face--back .step__img{opacity: 0.5; transition:opacity .8s}
+.step:hover .step__face--back .step__img{opacity: 1}
 .step__num{
   position:absolute;left:14px;top:10px;z-index:2;
   font-family:'Unbounded',sans-serif;font-weight:700;
@@ -372,7 +351,7 @@ h2{
   text-shadow:0 2px 14px rgba(19,16,9,.45);
 }
 .step__title{font-size:1.05rem;font-weight:500;margin-bottom:8px}
-.step__text{color:var(--muted);font-size:.88rem;line-height:1.55;margin-bottom:12px}
+.step__text{color:var(--muted);font-size:.88rem;line-height:1.55;margin-bottom:12px;cursor: default;}
 .step__badge{
   display:inline-block;margin-top:auto;
   font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;

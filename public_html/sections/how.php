@@ -11,16 +11,11 @@
         <div class="step__media">
           <div class="step__cube">
             <div class="step__face step__face--front">
-              <img class="step__img" loading="lazy" src="<?= htmlspecialchars($step['img'], ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($step['title'], ENT_QUOTES, 'UTF-8') ?>">
               <span class="step__num"><?= htmlspecialchars($step['num'], ENT_QUOTES, 'UTF-8') ?></span>
             </div>
             <div class="step__face step__face--back">
-              <img class="step__img" src="<?= htmlspecialchars($step['img'], ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true">
+              <img class="step__img" src="<?= htmlspecialchars($step['img'], ENT_QUOTES, 'UTF-8') ?>" aria-hidden="false" alt="<?= htmlspecialchars($step['title'], ENT_QUOTES, 'UTF-8') ?>">
             </div>
-            <div class="step__face step__face--left"></div>
-            <div class="step__face step__face--right"></div>
-
-
           </div>
         </div>
         <h3 class="step__title"><?= htmlspecialchars($step['title'], ENT_QUOTES, 'UTF-8') ?></h3>
